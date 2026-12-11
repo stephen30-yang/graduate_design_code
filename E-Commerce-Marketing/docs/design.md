@@ -1,6 +1,6 @@
 # 基于用户画像的电商精准营销系统 — 方案设计文档
 
-> 依据 `readme.md` 的毕设题目要求编写。本文档为**详细设计阶段**产物，包含总体架构、需求分析、数据接入设计、分层架构、认证与权限设计、Redis 缓存设计、数据库设计、核心流程、时序图、接口设计、测试方案，只做设计不含代码实现。
+> 依据上级目录 `README.md` 的毕设题目要求编写。本文档为**详细设计阶段**产物，包含总体架构、需求分析、数据接入设计、分层架构、认证与权限设计、Redis 缓存设计、数据库设计、核心流程、时序图、接口设计、测试方案，只做设计不含代码实现。
 >
 > 技术选型：**Go + Gin + MySQL + Redis + JWT/RBAC + RESTful API + Web 管理后台 + Swagger + zap 日志 + Docker（可选）**，分层架构。
 
@@ -577,48 +577,57 @@ flowchart TB
 
 错误时 `code` 为非零值（如 `40001` 参数错误、`40101` 未登录、`40301` 无权限），`message` 给出可读提示。
 
-### 4.4 建议目录结构
+### 4.4 项目目录结构（以当前工程为准）
+
+本工程采用分层架构，但目录命名按现有工程习惯组织。逻辑分层与目录的对应关系如下：
+
+| 逻辑层次 | 对应目录 / 文件 | 说明 |
+| --- | --- | --- |
+| 表现层 | `router/`、`web/`、`internal/controller/` | 路由注册、统一响应封装、中间件、HTTP Controller |
+| 业务层 | `internal/service/` | 认证、采集、清洗、画像、营销、配置等核心服务 |
+| 领域层 / 数据访问层 | `model/` | 领域实体、Repository 接口与 MySQL 实现、Redis 缓存封装 |
+| 基础设施层 | `config/`、`utils/`、`web/middleware/`、`model/db.go` | 配置加载、日志、JWT/RBAC、连接池、缓存 |
+| 程序入口 | `main.go` | 初始化依赖、启动 Gin HTTP 服务 |
+
+具体目录结构如下：
 
 ```
-biye/
-├── cmd/
-│   └── server/main.go                 # 程序入口：初始化依赖、启动 HTTP 服务
-├── internal/
-│   ├── handler/                       # 表现层：HTTP Handler
-│   │   ├── auth_handler.go
-│   │   ├── collect_handler.go
-│   │   ├── profile_handler.go
-│   │   ├── campaign_handler.go
-│   │   └── config_handler.go
-│   ├── middleware/                    # 中间件：JWT 鉴权、RBAC、限流、日志、CORS
-│   ├── service/                       # 业务层：五大服务 + 认证服务
-│   │   ├── auth_service.go
-│   │   ├── collect_service.go
-│   │   ├── clean_service.go
-│   │   ├── profile_service.go
-│   │   ├── campaign_service.go
-│   │   └── config_service.go
-│   ├── domain/                        # 领域层：实体与规则引擎
-│   │   ├── entity/                    # User / Behavior / Tag / Campaign / Role
-│   │   ├── tag_engine.go
-│   │   └── campaign_engine.go
-│   ├── repository/                    # 数据访问层：接口定义 + MySQL 实现
-│   │   ├── interface.go
-│   │   └── mysql/
-│   └── infrastructure/                # 基础设施：配置、数据库、缓存、日志、JWT
-│       ├── config/
-│       ├── database/                  # MySQL 连接池
-│       ├── cache/                     # Redis 客户端与缓存封装
-│       ├── security/                  # JWT / bcrypt
-│       └── logger/                    # zap 结构化日志
-├── configs/config.yaml                # 配置文件（MySQL / Redis / JWT 密钥等）
-├── docs/                              # 设计文档、SQL 建表脚本、答辩图、swagger 文档
-├── deployments/
-│   ├── nginx.conf                     # Nginx：静态托管前端 + 反向代理 /api
-│   └── docker-compose.yml             # 可选：一键启动 MySQL + Redis
+E-Commerce-Marketing/
 ├── go.mod
-└── readme.md
+├── go.sum
+├── main.go                            # 程序入口：初始化依赖、启动 HTTP 服务
+├── config/
+│   ├── config.go                      # 配置加载（YAML → 结构体）
+│   └── config.yaml                    # MySQL / Redis / JWT 密钥等配置
+├── utils/
+│   └── logger.go                      # zap 结构化日志等通用工具
+├── web/
+│   ├── wrapper.go                     # 统一 JSON 响应封装 {code, message, data}
+│   └── middleware/
+│       ├── trace.go                   # 请求追踪与访问日志
+│       ├── cors.go                    # 跨域中间件（开发阶段前端直连后端时使用）
+│       └── ...                        # JWT 鉴权、RBAC 权限、限流等中间件
+├── router/
+│   └── router.go                      # 路由注册：URL → Controller
+├── internal/
+│   ├── controller/                    # 表现层：HTTP Controller（按业务拆分）
+│   └── service/                       # 业务层：认证/采集/清洗/画像/营销/配置服务
+├── model/
+│   ├── db.go                          # MySQL 连接池初始化
+│   ├── cache.go                       # Redis 客户端与缓存封装（待实现）
+│   └── ...                            # 领域实体、Repository 接口与 MySQL 实现
+└── docs/
+    ├── api/                           # 接口说明文档
+    │   ├── song_recommend.md
+    │   ├── user_login.md
+    │   └── goods_list.md
+    ├── design.md                      # 本设计文档
+    ├── schema.sql                     # 建库建表脚本（待编写）
+    └── images/
+        └── er.png                     # ER 图
 ```
+
+> 说明：`web/middleware/` 中的 JWT/RBAC 等中间件、`model/` 中的 Repository 与缓存实现、以及 `docs/schema.sql` 将随实现阶段逐步补充；目录命名不影响第 4.1~4.3 节定义的分层原则与接口交互方式。
 
 **独立前端仓**（与后端仓分离，单独构建部署）：
 
@@ -1167,7 +1176,7 @@ sequenceDiagram
 
 ### 10.3 配置管理
 
-`configs/config.yaml` 示例结构：
+`config/config.yaml` 示例结构：
 
 ```yaml
 server:
