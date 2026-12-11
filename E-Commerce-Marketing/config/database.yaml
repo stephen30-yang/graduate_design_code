@@ -1,11 +1,22 @@
-# mysql 数据库配置
+# mysql 数据库配置，按逻辑名分组，可按需增加多个连接
 mysql:
-  username: "yangnp"        # mysql登录账号
-  host: "106.13.5.238"      # 数据库公网地址
-  port: 3306                # 端口
-  password: "ynpMySQL050411" # 密码
-  db_name: "marketing_db"  # 业务库名
-  max_open_conns: 10        # 连接池最大连接数
-  max_idle_conns: 5         # 空闲连接数量
-  conn_max_lifetime: 5m     # 连接最长存活时间
-  conn_max_idle_time: 2m    # 空闲连接超时回收
+  default:                       # 默认库，业务主体使用
+    username: "yangnp"          # mysql登录账号
+    host: "106.13.5.238"        # 数据库公网地址
+    port: 3306                  # 端口
+    password: "ynpMySQL050411"  # 密码
+    db_name: "marketing_db"     # 业务库名
+    max_open_conns: 10          # 连接池最大连接数
+    max_idle_conns: 5           # 空闲连接数量
+    conn_max_lifetime: 5m       # 连接最长存活时间
+    conn_max_idle_time: 2m      # 空闲连接超时回收
+  # user_center:                # 示例：另一个库，需要时取消注释
+  #   username: "yangnp"
+  #   host: "其他IP"
+  #   port: 3306
+  #   password: "xxx"
+  #   db_name: "user_center"
+  #   max_open_conns: 10
+  #   max_idle_conns: 5
+  #   conn_max_lifetime: 5m
+  #   conn_max_idle_time: 2m

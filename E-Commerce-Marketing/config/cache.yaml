@@ -1,11 +1,22 @@
-# 缓存的相关配置
+# 缓存的相关配置，按逻辑名分组，可按需增加多个连接
 redis:
-  username: "default"    # redis 登录用户名，默认就是 default
-  host: "106.13.5.238"   # redis 服务主机地址
-  port: 6379              # redis 端口
-  password: "ynpRedis050411" # redis 连接密码
-  db: 0                   # 使用的 redis 数据库编号
-  pool_size: 10           # 连接池最大连接数量
-  dial_timeout: 3s        # 建立 tcp 连接超时时间，跨云适当放宽
-  read_timeout: 2s        # 命令读取响应超时
-  write_timeout: 2s       # 发送命令写入超时
+  default:                      # 默认缓存，业务主体使用
+    username: "default"        # redis 登录用户名，默认就是 default
+    host: "106.13.5.238"       # redis 服务主机地址
+    port: 6379                 # redis 端口
+    password: "ynpRedis050411" # redis 连接密码
+    db: 0                      # 使用的 redis 数据库编号
+    pool_size: 10              # 连接池最大连接数量
+    dial_timeout: 3s           # 建立 tcp 连接超时时间，跨云适当放宽
+    read_timeout: 2s           # 命令读取响应超时
+    write_timeout: 2s          # 发送命令写入超时
+  # session:                   # 示例：会话缓存，同一实例不同 db
+  #   username: "default"
+  #   host: "106.13.5.238"
+  #   port: 6379
+  #   password: "xxx"
+  #   db: 1
+  #   pool_size: 10
+  #   dial_timeout: 3s
+  #   read_timeout: 2s
+  #   write_timeout: 2s
