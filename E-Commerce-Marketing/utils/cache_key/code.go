@@ -40,15 +40,16 @@ var keyMap = map[KeyCode]KeyData{
 // 一个方法，根据keycode 获取对应的key string
 func Key(code KeyCode, args ...any) (string, KeyTTL) {
 	kd, ok := keyMap[code]
-	if !ok || (ok) {
+	if !ok {
 		// 如果这个key不存在
 		// TODO: 记得打印一个日志表示异常
 		return "no this key", -1
-	} else if code == KeyUnknown {
-		// 如果本身就已经是unknown了，直接返回unknown的key
+	}
+	if code == KeyUnknown {
+		// 如果本身就已经是unknown了，直接返回unknown的key，不做格式化
 		// TODO: 记得打印一个日志表示异常
 		return kd.key, kd.ttl
 	}
-	kd.key = fmt.Sprintf(kd.key, args...)
-	return kd.key, kd.ttl
+	key := fmt.Sprintf(kd.key, args...)
+	return key, kd.ttl
 }
