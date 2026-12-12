@@ -1,18 +1,24 @@
 package load_config
 
+import "fmt"
+
 // LogConfig 对应 log.yaml 的 log 节点
 type LogConfig struct {
-	SupportLevel []string       `yaml:"supportLevel"`
-	Format       string         `yaml:"format"`
-	Async        AsyncConfig    `yaml:"async"`
-	Output       []OutputConfig `yaml:"output"`
+	SupportLevel   []string       `yaml:"supportLevel"`
+	EffectiveLevel string         `yaml:"effective_level"`
+	Format         string         `yaml:"format"`
+	Async          AsyncConfig    `yaml:"async"`
+	Output         []OutputConfig `yaml:"output"`
 }
 
 // AsyncConfig 异步协程池配置
 type AsyncConfig struct {
-	Enable    bool `yaml:"enable"`
-	QueueSize int  `yaml:"queueSize"`
-	WorkerNum int  `yaml:"workerNum"`
+	Enable            bool     `yaml:"enable"`
+	QueueSize         int      `yaml:"queueSize"`
+	WorkerNum         int      `yaml:"workerNum"`
+	MinWorkers        int      `yaml:"minWorkers"`
+	MaxWorkers        int      `yaml:"maxWorkers"`
+	ScaleCheckInterval Duration `yaml:"scaleCheckInterval"`
 }
 
 // OutputConfig 单个输出目标（console 或 file）
@@ -30,11 +36,25 @@ type logFile struct {
 	Log LogConfig `yaml:"log"`
 }
 
-// LoadLog 读取 config/log.yaml
+// validLogLevels 仅这五级合法，effective_level 必须是其中之一
+var validLogLevels = map[string]bool{
+	"debug": true,
+	"info":  true,
+	"warn":  true,
+	"error": true,
+	"fatal": true,
+}
+
+// LoadLog 读取 config/log.yaml，并校验 effective_level 合法性
 func LoadLog() (LogConfig, error) {
 	var f logFile
 	if err := loadYAML("log.yaml", &f); err != nil {
 		return LogConfig{}, err
 	}
+
+	if !validLogLevels[f.Log.EffectiveLevel] {
+		panic(fmt.Sprintf("invalid effective_level %q in log.yaml, must be one of debug/info/warn/error/fatal", f.Log.EffectiveLevel))
+	}
+
 	return f.Log, nil
 }
