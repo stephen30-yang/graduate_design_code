@@ -1,0 +1,69 @@
+log:
+  # 支持的全部日志级别枚举，用于配置合法性校验
+  supportLevel: ["trace", "debug", "info", "warn", "error", "fatal"]
+  # 日志输出格式：text 文本格式 / json JSON格式
+  format: text
+  # 异步协程池配置：开启后日志先入队，由 worker 协程写盘，不阻塞主流程
+  async:
+    enable: true        # 是否启用异步，false 则同步直写
+    queueSize: 10000    # 任务队列缓冲大小，满了按策略丢弃
+    workerNum: 4        # 消费协程数量
+  output:
+    # 控制台输出，开发调试使用
+    - type: console
+      # 控制台输出最低级别，大于等于该级别才打印到终端
+      level: debug
+    # trace 单独文件，最细粒度调试日志
+    - type: file
+      # 只输出 trace 级别日志
+      level: trace
+      # 文件存放路径
+      path: /data1/logs/trace.log
+      # 单个日志文件上限，单位 MB
+      maxSize: 100
+      # 轮转后最多保留备份文件数量
+      maxBackups: 3
+      # 日志文件保留天数，到期自动清理
+      maxAge: 30
+      # 是否对旧的轮转日志开启 gzip 压缩
+      compress: true
+    # debug 单独文件，调试信息
+    - type: file
+      level: debug
+      path: /data1/logs/debug.log
+      maxSize: 100
+      maxBackups: 3
+      maxAge: 30
+      compress: true
+    # info 单独文件，正常业务流程日志
+    - type: file
+      level: info
+      path: /data1/logs/info.log
+      maxSize: 100
+      maxBackups: 3
+      maxAge: 30
+      compress: true
+    # warn 单独文件，警告日志，业务可继续执行
+    - type: file
+      level: warn
+      path: /data1/logs/warn.log
+      maxSize: 100
+      maxBackups: 3
+      maxAge: 30
+      compress: true
+    # error 单独文件，请求错误，服务不宕机
+    - type: file
+      level: error
+      path: /data1/logs/error.log
+      maxSize: 100
+      maxBackups: 3
+      maxAge: 30
+      compress: true
+    # fatal 单独文件，致命错误，一般进程退出
+    - type: file
+      level: fatal
+      path: /data1/logs/fatal.log
+      maxSize: 100
+      maxBackups: 3
+      maxAge: 30
+      compress: true

@@ -3,7 +3,7 @@ package infrastructure
 import (
 	"fmt"
 
-	"github.com/yangnp/E-Commerce-Marketing/utils"
+	"github.com/yangnp/E-Commerce-Marketing/utils/load_config"
 
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -13,7 +13,7 @@ import (
 var DBs map[string]*gorm.DB
 
 // InitMySQL 按配置名初始化多个 GORM 连接，连接池参数由 database/sql 管理
-func InitMySQL(cfgs map[string]utils.DatabaseConfig) error {
+func InitMySQL(cfgs map[string]load_config.DatabaseConfig) error {
 	DBs = make(map[string]*gorm.DB, len(cfgs))
 	for name, cfg := range cfgs {
 		dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&parseTime=True&loc=Local",

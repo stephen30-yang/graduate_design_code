@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/yangnp/E-Commerce-Marketing/utils"
+	"github.com/yangnp/E-Commerce-Marketing/utils/load_config"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -13,7 +13,7 @@ import (
 var RDBs map[string]*redis.Client
 
 // InitRedis 按配置名初始化多个 Redis 客户端，连接池参数和超时由库内部管理
-func InitRedis(cfgs map[string]utils.CacheConfig) error {
+func InitRedis(cfgs map[string]load_config.CacheConfig) error {
 	RDBs = make(map[string]*redis.Client, len(cfgs))
 	for name, cfg := range cfgs {
 		client := redis.NewClient(&redis.Options{
