@@ -27,7 +27,7 @@ var keyMap = map[KeyCode]string{
 }
 
 // 一个方法，根据keycode 获取对应的key string
-func GetKey(keyCode KeyCode, args ...any) string {
+func Key(keyCode KeyCode, args ...any) string {
 	key, ok := keyMap[keyCode]
 	if !ok {
 		// TODO: 记得打印一个日志
