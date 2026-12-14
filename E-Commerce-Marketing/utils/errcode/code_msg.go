@@ -6,6 +6,9 @@ import "fmt"
 var errMsgMap = map[int]string{
 	ErrCodeParamBind: "请求参数错误",
 	ErrCodeInternal:  "服务内部错误",
+
+	ErrCodeTokenMissing: "请求缺少 token",
+	ErrCodeTokenInvalid: "token 无效或已过期",
 }
 
 // GetErrMsg 根据错误码取提示信息：

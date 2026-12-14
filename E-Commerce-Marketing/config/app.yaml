@@ -1,3 +1,7 @@
 e-commerce-market:
   version: 1.0.0
   name: e-commerce-market
+  # 前端用户登录 JWT 配置
+  jwt:
+    secret: "ynp-MakeMoreMoney-11405002" # JWT 签名密钥
+    expire_hours: 24                   # token 有效期（小时）

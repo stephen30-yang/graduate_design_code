@@ -35,7 +35,6 @@ func GinHandlerFunc[Req, Rsp any](fn HandleFunc[Req, Rsp]) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
 		req := new(Req)
-		httpStatus := errcode.HTTPStatusOK
 		resp := FinalResponse{
 			Status: errcode.StatusSuccess,
 			ErrMsg: "ok",
@@ -46,19 +45,17 @@ func GinHandlerFunc[Req, Rsp any](fn HandleFunc[Req, Rsp]) gin.HandlerFunc {
 			if hook, ok := any(req).(LogHook); ok {
 				hook.BeforeLog()
 			}
-			httpStatus = errcode.HTTPStatusBadRequest
 			resp.Status = errcode.StatusFail
 			resp.ErrCode = errcode.ErrCodeParamBind
 			resp.ErrMsg = "param bind err: " + err.Error()
-			c.JSON(httpStatus, resp)
-			accessLog(c, start, httpStatus, resp.ErrCode, err, req)
+			c.JSON(errcode.HTTPStatusOK, resp)
+			accessLog(c, start, errcode.HTTPStatusOK, resp.ErrCode, err, req)
 			return
 		}
 
 		// 2. 业务执行出错
 		result, err := fn(req)
 		if err != nil {
-			httpStatus = errcode.HTTPStatusInternalServerErr
 			resp.Status = errcode.StatusFail
 			// 业务返回的包装错误：取出业务错误码和提示信息
 			var bizErr *errcode.BizError
@@ -69,15 +66,15 @@ func GinHandlerFunc[Req, Rsp any](fn HandleFunc[Req, Rsp]) gin.HandlerFunc {
 				resp.ErrCode = errcode.ErrCodeInternal
 				resp.ErrMsg = err.Error()
 			}
-			c.JSON(httpStatus, resp)
-			accessLog(c, start, httpStatus, resp.ErrCode, err, req)
+			c.JSON(errcode.HTTPStatusOK, resp)
+			accessLog(c, start, errcode.HTTPStatusOK, resp.ErrCode, err, req)
 			return
 		}
 
 		// 3. 正常返回
 		resp.Data = result
-		c.JSON(httpStatus, resp)
-		accessLog(c, start, httpStatus, resp.ErrCode, nil, req)
+		c.JSON(errcode.HTTPStatusOK, resp)
+		accessLog(c, start, errcode.HTTPStatusOK, resp.ErrCode, nil, req)
 	}
 }
 
