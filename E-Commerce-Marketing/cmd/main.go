@@ -38,9 +38,9 @@ func execute(args []string) error {
 		return runJob(args[1], args[2:])
 	case "cron":
 		if len(args) < 2 {
-			return fmt.Errorf("usage: cron <print|install|uninstall>")
+			return fmt.Errorf("usage: cron <print|install|uninstall|start|stop> [name...]")
 		}
-		return cli.Cron(args[1])
+		return cli.Cron(args[1], args[2:])
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
 	}
