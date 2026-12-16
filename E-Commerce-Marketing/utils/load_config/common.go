@@ -47,12 +47,13 @@ type Config struct {
 	Database map[string]DatabaseConfig
 	Cache    map[string]CacheConfig
 	Log      LogConfig
+	Cron     CronConfig
 }
 
 // Cfg 全局配置，LoadAll 成功后可用
 var Cfg *Config
 
-// LoadAll 一次性加载全部配置（app/database/cache/log），写入全局 Cfg
+// LoadAll 一次性加载全部配置（app/database/cache/log/cron），写入全局 Cfg
 func LoadAll() (*Config, error) {
 	cfg := &Config{}
 
@@ -79,6 +80,12 @@ func LoadAll() (*Config, error) {
 		return nil, err
 	}
 	cfg.Log = logCfg
+
+	cronCfg, err := LoadCron()
+	if err != nil {
+		return nil, err
+	}
+	cfg.Cron = cronCfg
 
 	Cfg = cfg
 	return cfg, nil

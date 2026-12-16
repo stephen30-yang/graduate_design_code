@@ -1,0 +1,15 @@
+# 定时任务调度配置
+# autonomous-run: true  交给 crontab 自动执行
+# autonomous-run: false 只在手动执行时运行
+# crontab 使用标准 5 段表达式；args 仅自动执行时生效，手动执行请自行传参
+# 先实现基建 这里的东西先占位
+jobs:
+  - name: behavior-aggregate
+    autonomous-run: true
+    crontab: "* * * * *"
+    args: ["--limit", "500"]
+
+  - name: mock-behavior
+    autonomous-run: false
+    crontab: ""
+    args: []
