@@ -5,8 +5,8 @@
 # 先实现基建 这里的东西先占位
 jobs:
   - name: behavior-aggregate
-    autonomous-run: true
-    crontab: "* * * * *"
+    autonomous-run: false
+    crontab: ""
     args: ["--limit", "500"]
 
   - name: mock-behavior
