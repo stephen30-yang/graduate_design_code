@@ -14,6 +14,10 @@ const (
 
 // 业务错误码
 const (
+	ErrcodeMockError   = 1000 // 模拟mock接口的错误码
+	ErrcodeMockSuccess = 1001 // 模拟成功也放在错误码这里，简单点操作
+
+	// 前10000个码不要给正常业务使用
 	ErrCodeParamBind = 10000 // 请求参数绑定或校验失败
 	ErrCodeInternal  = 10001 // 服务内部错误（业务逻辑执行异常）
 

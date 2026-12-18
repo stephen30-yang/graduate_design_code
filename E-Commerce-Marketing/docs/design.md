@@ -125,7 +125,7 @@ graph TB
 1. Web 前端或其他业务服务调用业务 API（如 `GET /api/profile/:id`、`GET /api/users/by-tag`）；
 2. 请求经鉴权中间件校验 JWT 与权限；
 3. 画像/营销服务**先查 Redis 缓存**：命中直接返回；未命中查 MySQL，计算后回填 Redis 并设 TTL；
-4. 结果按统一结构 `{code, message, data}` 返回；
+4. 结果按统一结构 `{status, err_code, err_msg, data}` 返回；
 5. 其他业务服务拿到 JSON 后可直用于自己的页面或逻辑（如个性化推荐、优惠券发放）。
 
 ### 0.3 关键设计点
@@ -563,7 +563,7 @@ flowchart TB
 
 | 层 | 职责 | 对外接口形式 | 关键约定 |
 | --- | --- | --- | --- |
-| ① 表现层 | Nginx 静态托管独立前端 + 反向代理 `/api`；Gin 接收请求、参数校验、统一 JSON 响应；中间件完成鉴权与日志 | HTTP RESTful（前端独立仓） | 前后端同源免跨域；除登录/采集外全部经鉴权中间件；统一响应结构 `{code, message, data}` |
+| ① 表现层 | Nginx 静态托管独立前端 + 反向代理 `/api`；Gin 接收请求、参数校验、统一 JSON 响应；中间件完成鉴权与日志 | HTTP RESTful（前端独立仓） | 前后端同源免跨域；除登录/采集外全部经鉴权中间件；统一响应结构 `{status, err_code, err_msg, data}` |
 | ② 业务层 | 编排业务流程：采集→清洗→画像→营销、认证、配置 | Go interface，如 `CollectService.Collect(batch)` | 只依赖领域层与 Repository 接口，不写 SQL |
 | ③ 领域层 | 核心业务实体与规则计算：标签引擎、营销引擎、RBAC 模型 | Go interface，如 `TagRuleEngine.Evaluate(behaviors)` | 不依赖框架，纯业务规则，可独立测试 |
 | ④ 数据访问层 | 屏蔽 MySQL 细节，提供增删改查接口 | Go interface，如 `UserRepository.FindByID(id)` | 上层只拿到接口，SQL 实现集中在 MySQL 包 |
@@ -572,10 +572,19 @@ flowchart TB
 **统一响应结构**：
 
 ```json
-{ "code": 0, "message": "success", "data": { } }
+{ "status": 1, "err_code": 0, "err_msg": "ok", "data": {} }
 ```
 
-错误时 `code` 为非零值（如 `40001` 参数错误、`40101` 未登录、`40301` 无权限），`message` 给出可读提示。
+字段含义：
+
+| 字段 | 说明 |
+| --- | --- |
+| `status` | 业务状态：`1` 成功，`0` 失败 |
+| `err_code` | 业务错误码，成功时为 `0`，失败时取 `utils/errcode` 中定义的值 |
+| `err_msg` | 提示信息，成功时通常为 `ok` |
+| `data` | 业务数据；代码中使用 `omitempty`，失败时可为空或缺失 |
+
+错误时 `status=0`，`err_code` 为非零值（如 `10000` 参数错误、`10020` 缺少 token、`10021` token 无效、`10001` 服务内部错误），`err_msg` 给出可读提示；HTTP 状态码通常为 `200`，鉴权失败等场景为 `401`。
 
 ### 4.4 项目目录结构（以当前工程为准）
 
@@ -602,7 +611,7 @@ E-Commerce-Marketing/
 ├── utils/
 │   └── logger.go                      # zap 结构化日志等通用工具
 ├── web/
-│   ├── wrapper.go                     # 统一 JSON 响应封装 {code, message, data}
+│   ├── handler_wrapper.go             # 统一 JSON 响应封装 {status, err_code, err_msg, data}
 │   └── middleware/
 │       ├── trace.go                   # 请求追踪与访问日志
 │       ├── cors.go                    # 跨域中间件（开发阶段前端直连后端时使用）
@@ -1135,28 +1144,48 @@ sequenceDiagram
 
 ### 9.6 统一响应与错误码
 
+所有接口统一使用 `web/handler_wrapper.go` 中的 `FinalResponse`：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `status` | int | 业务状态：`1` 成功，`0` 失败 |
+| `err_code` | int | 业务错误码，成功时为 `0`，失败时见下表 |
+| `err_msg` | string | 提示信息，成功时通常为 `ok` |
+| `data` | object / array / null | 业务数据；代码中使用 `omitempty`，失败时可缺失 |
+
 **成功响应**：
 
 ```json
-{ "code": 0, "message": "success", "data": { "batchNo": "B202611230001", "success": 100, "failed": 0 } }
+{
+  "status": 1,
+  "err_code": 0,
+  "err_msg": "ok",
+  "data": { "batchNo": "B202611230001", "success": 100, "failed": 0 }
+}
 ```
 
 **失败响应**：
 
 ```json
-{ "code": 40101, "message": "登录已过期，请重新登录", "data": null }
+{
+  "status": 0,
+  "err_code": 10021,
+  "err_msg": "token 无效或已过期"
+}
 ```
 
 **错误码约定**：
 
-| 错误码 | 含义 |
-| --- | --- |
-| 0 | 成功 |
-| 40001 | 参数错误 |
-| 40101 | 未登录或 Token 无效 |
-| 40301 | 无操作权限 |
-| 40401 | 资源不存在 |
-| 50001 | 服务内部错误 |
+| 错误码 | 常量名 | 含义 |
+| --- | --- | --- |
+| `1000` | `ErrcodeMockError` | mock 失败默认码 |
+| `1001` | `ErrcodeMockSuccess` | mock 成功默认码 |
+| `10000` | `ErrCodeParamBind` | 请求参数绑定或校验失败 |
+| `10001` | `ErrCodeInternal` | 服务内部错误 |
+| `10020` | `ErrCodeTokenMissing` | 请求缺少 token |
+| `10021` | `ErrCodeTokenInvalid` | token 无效或已过期 |
+
+HTTP 状态码通常为 `200`；鉴权失败等场景为 `401`。错误码定义以 `utils/errcode/code.go` 为准，新增业务错误码时需同步更新 `code.go` 与 `code_msg.go`，接口文档编写以 `docs/api/spec.md` 为准。
 
 ---
 
@@ -1172,7 +1201,7 @@ sequenceDiagram
 
 - Handler 层统一 `recover`，避免 panic 导致服务退出；
 - 业务错误使用自定义错误类型，映射为统一错误码与可读消息；
-- 数据库操作失败返回 50001，并记录日志，不向前端暴露 SQL 细节。
+- 数据库操作失败返回 `10001`（`ErrCodeInternal`），并记录日志，不向前端暴露 SQL 细节。
 
 ### 10.3 配置管理
 
